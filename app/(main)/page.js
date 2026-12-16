@@ -3,8 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import ProductModal from "@/app/components/ProductModal";
-import { Plus } from "lucide-react";
-
+import { Plus, Check, X, CircleX } from "lucide-react";
 export default function Home() {
   const [toasts, setToasts] = useState([]);
   const [category, setCategory] = useState([]);
@@ -49,6 +48,7 @@ export default function Home() {
           {
             id: toastId,
             message: "Failed to fetch data",
+            failed: true,
           },
         ]);
 
@@ -317,24 +317,10 @@ export default function Home() {
             className="flex items-center w-full p-4 text-gray-700 bg-white rounded-xl shadow-lg border border-gray-200"
             role="alert"
           >
-            <div className="inline-flex items-center justify-center shrink-0 w-7 h-7 text-green-600 bg-green-100 rounded">
-              <svg
-                className="w-5 h-5"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M5 11.917 9.724 16.5 19 7.5"
-                />
-              </svg>
+            <div
+              className={`inline-flex items-center justify-center shrink-0 w-7 h-7 ${toast.failed == true ? "text-red-600" : "text-green-600"} rounded`}
+            >
+              {toast.failed == true ? <CircleX /> : <Check />}
             </div>
 
             <div className="ms-3 text-sm font-normal">{toast.message}</div>
@@ -347,23 +333,7 @@ export default function Home() {
               className="ms-auto flex items-center justify-center text-gray-500 hover:text-gray-800 bg-transparent rounded-lg h-8 w-8 cursor-pointer"
               aria-label="Close"
             >
-              <svg
-                className="w-5 h-5"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18 17.94 6M18 18 6.06 6"
-                />
-              </svg>
+              <X />
             </button>
           </div>
         ))}
