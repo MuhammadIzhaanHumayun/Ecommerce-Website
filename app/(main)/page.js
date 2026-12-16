@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ProductModal from "@/app/components/ProductModal";
 import { Plus } from "lucide-react";
 
 export default function Home() {
-  const CACHE_TIME = 10 * 60 * 1000; // 10 minutes
   const [toasts, setToasts] = useState([]);
   const [category, setCategory] = useState([]);
   const [products, setProducts] = useState([]);
@@ -14,6 +13,80 @@ export default function Home() {
   const [isRetrying, setIsRetrying] = useState(false);
   const [retryCountdown, setRetryCountdown] = useState(0);
   const [selectedProduct, setSelectedProduct] = useState(null);
+
+  const LoadData = useCallback(async (forceRefresh = false) => {
+    const CACHE_TIME = 10 * 60 * 1000; // 10 minutes
+
+    try {
+      const cachedData = JSON.parse(localStorage.getItem("homeData") || "null");
+
+      // Use cache if it exists and hasn't expired
+      if (
+        !forceRefresh &&
+        cachedData &&
+        Date.now() - cachedData.timestamp < CACHE_TIME
+      ) {
+        setCategory(cachedData.categories);
+        setProducts(cachedData.products);
+
+        if (cachedData.categories.length > 0) {
+          setSelectedcategory(cachedData.categories[0].id);
+        }
+
+        return;
+      }
+
+      // Otherwise fetch fresh data
+      const [categoriesRes, productsRes] = await Promise.all([
+        fetch("/api/Categories"),
+        fetch("/api/Product"),
+      ]);
+
+      if (!categoriesRes.ok || !productsRes.ok) {
+        const toastId = Date.now();
+        setToasts((prev) => [
+          ...prev,
+          {
+            id: toastId,
+            message: "Failed to fetch data",
+          },
+        ]);
+
+        setTimeout(() => {
+          setToasts((prev) => prev.filter((toast) => toast.id !== toastId));
+        }, 2000);
+        return;
+      }
+
+      const categoriesData = await categoriesRes.json();
+      const productsData = await productsRes.json();
+
+      if (!Array.isArray(categoriesData) || !Array.isArray(productsData)) {
+        throw new Error("Invalid API response");
+      }
+
+      setCategory(categoriesData);
+      setProducts(productsData);
+
+      if (categoriesData.length > 0) {
+        setSelectedcategory(categoriesData[0].id);
+      } else {
+        setSelectedcategory(undefined);
+      }
+
+      // Save in cache
+      localStorage.setItem(
+        "homeData",
+        JSON.stringify({
+          categories: categoriesData,
+          products: productsData,
+          timestamp: Date.now(),
+        }),
+      );
+    } catch (error) {
+      console.error("Error loading data:", error);
+    }
+  }, []);
 
   const addToCart = (product, selectedVariant = null) => {
     const cart = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -94,85 +167,15 @@ export default function Home() {
     }, 1000);
 
     try {
-      const [categoriesRes, productsRes] = await Promise.all([
-        fetch("/api/Categories"),
-        fetch("/api/Product"),
-      ]);
-
-      if (!categoriesRes.ok || !productsRes.ok) {
-        throw new Error("Failed to fetch data");
-      }
-
-      const categoriesData = await categoriesRes.json();
-      const productsData = await productsRes.json();
-
-      if (!Array.isArray(categoriesData) || !Array.isArray(productsData)) {
-        throw new Error("Invalid API response");
-      }
-
-      setCategory(categoriesData);
-      setProducts(productsData);
-
-      if (categoriesData.length > 0) {
-        setSelectedcategory(categoriesData[0].id);
-      } else {
-        setSelectedcategory(undefined);
-      }
-
-      localStorage.setItem(
-        "homeData",
-        JSON.stringify({
-          categories: categoriesData,
-          products: productsData,
-          timestamp: Date.now(),
-        }),
-      );
+      await LoadData();
     } catch (error) {
       console.error("Error retrying data:", error);
     }
   };
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const cachedData = JSON.parse(localStorage.getItem("homeData"));
-        // Use cache if it exists and hasn't expired
-        if (cachedData && Date.now() - cachedData.timestamp < CACHE_TIME) {
-          setCategory(cachedData.categories);
-          setProducts(cachedData.products);
-          if (cachedData.categories.length > 0) {
-            setSelectedcategory(cachedData.categories[0].id);
-          }
-          return;
-        }
-        // Otherwise fetch fresh data
-        const [categoriesRes, productsRes] = await Promise.all([
-          fetch("/api/Categories"),
-          fetch("/api/Product"),
-        ]);
-        const categoriesData = await categoriesRes.json();
-        const productsData = await productsRes.json();
-        setCategory(categoriesData);
-        setProducts(productsData);
-        if (categoriesData.length > 0) {
-          setSelectedcategory(categoriesData[0].id);
-        }
-        // Save in cache
-        localStorage.setItem(
-          "homeData",
-          JSON.stringify({
-            categories: categoriesData,
-            products: productsData,
-            timestamp: Date.now(),
-          }),
-        );
-      } catch (error) {
-        console.error("Error loading data:", error);
-      }
-    };
-
-    loadData();
-  }, []);
+    LoadData();
+  }, [LoadData]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
 
