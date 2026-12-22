@@ -132,7 +132,7 @@ export default async function Order({ params, searchParams }) {
           </div>
 
           {/* Grand Total */}
-          <div className="border-t border-gray-300 mt-3 py-3">
+          <div className="border-b border-gray-300 mt-3 py-3">
             <div className="flex justify-between">
               <p className="font-medium">Total</p>
               <p className="font-medium">{formatPrice(order.grandTotal)}</p>
