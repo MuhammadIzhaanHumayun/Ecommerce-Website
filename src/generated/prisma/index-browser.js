@@ -151,6 +151,34 @@ exports.Prisma.ProductVariantScalarFieldEnum = {
   productId: 'productId'
 };
 
+exports.Prisma.OrderScalarFieldEnum = {
+  id: 'id',
+  accessTokenHash: 'accessTokenHash',
+  fullName: 'fullName',
+  email: 'email',
+  mobileNumber: 'mobileNumber',
+  deliveryAddress: 'deliveryAddress',
+  paymentInformation: 'paymentInformation',
+  total: 'total',
+  deliveryCharges: 'deliveryCharges',
+  grandTotal: 'grandTotal',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.OrderItemScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  productId: 'productId',
+  productName: 'productName',
+  productImage: 'productImage',
+  variantId: 'variantId',
+  variantName: 'variantName',
+  quantity: 'quantity',
+  price: 'price'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -161,12 +189,19 @@ exports.Prisma.QueryMode = {
   insensitive: 'insensitive'
 };
 
+exports.Prisma.NullsOrder = {
+  first: 'first',
+  last: 'last'
+};
+
 
 exports.Prisma.ModelName = {
   User: 'User',
   Category: 'Category',
   Product: 'Product',
-  ProductVariant: 'ProductVariant'
+  ProductVariant: 'ProductVariant',
+  Order: 'Order',
+  OrderItem: 'OrderItem'
 };
 
 /**

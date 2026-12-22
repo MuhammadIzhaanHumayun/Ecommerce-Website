@@ -1,9 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { HandCoins } from "lucide-react";
 
 export default function Checkout() {
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [cart, setCart] = useState([]);
   const [total, setTotal] = useState(0);
   const deliveryFee = cart.length === 0 ? 0 : 100;
@@ -33,10 +36,53 @@ export default function Checkout() {
     loadTotal();
   }, []);
 
+  const handlePlaceOrder = async (event) => {
+    event.preventDefault();
+
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+
+    try {
+      const formData = new FormData(event.currentTarget);
+
+      const response = await fetch("/api/Order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName: formData.get("fullName"),
+          email: formData.get("email"),
+          mobileNumber: formData.get("mobileNumber"),
+          deliveryAddress: formData.get("deliveryAddress"),
+          paymentInformation: formData.get("paymentInformation"),
+          items: cart,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to place order.");
+      }
+
+      localStorage.removeItem("cart");
+      localStorage.removeItem("total");
+
+      router.push(
+        `/order/${data.orderId}?token=${encodeURIComponent(data.accessToken)}`,
+      );
+    } catch (error) {
+      alert(error.message);
+      setIsSubmitting(false);
+    }
+  };
+
   return cart.length > 0 ? (
     <>
       <div className="flex-1 w-full bg-primary p-5 md:p-10">
-        <form>
+        <form onSubmit={handlePlaceOrder}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="h-fit md:col-span-2 rounded-xl p-5 border border-gray-200">
               <h1 className="text-3xl font-bold mb-4">Checkout</h1>
@@ -48,14 +94,25 @@ export default function Checkout() {
                       *Required
                     </span>
                   </div>
-                  <input type="text" id="name" autoComplete="name" required />
+                  <input
+                    type="text"
+                    id="name"
+                    name="fullName"
+                    autoComplete="name"
+                    required
+                  />
                 </div>
                 <div className="flex md:gap-4 flex-col md:flex-row">
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-2">
                       <label htmlFor="email">Email</label>
                     </div>
-                    <input type="email" id="email" autoComplete="email" />
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      autoComplete="email"
+                    />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-2">
@@ -67,6 +124,7 @@ export default function Checkout() {
                     <input
                       type="tel"
                       id="MobileNumber"
+                      name="mobileNumber"
                       autoComplete="tel"
                       maxLength={11}
                       placeholder="03xxxxxxxxx"
@@ -85,6 +143,7 @@ export default function Checkout() {
                   <input
                     type="text"
                     id="address"
+                    name="deliveryAddress"
                     autoComplete="address"
                     placeholder="Enter your complete address"
                     required
@@ -93,13 +152,24 @@ export default function Checkout() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label htmlFor="deliveryInformation">
-                      Delivery Information
+                      Payment Information
                     </label>
                   </div>
-                  <div className="w-30 border border-gray-300 rounded-xl p-5 justify-items-center text-center">
+
+                  <input
+                    type="hidden"
+                    name="paymentInformation"
+                    value="Cash on Delivery"
+                  />
+
+                  <button
+                    type="button"
+                    className="w-30 border-2 rounded-xl p-5 justify-items-center text-center cursor-pointer"
+                  >
                     <HandCoins size={20} className="mb-2" />
-                    <p className="text-sm">Cash on Delivery</p>
-                  </div>
+                    <p className="text-sm font-medium">Cash on Delivery</p>
+                    <p className="text-xs text-green-600 mt-1">Selected</p>
+                  </button>
                 </div>
               </div>
             </div>
@@ -151,8 +221,12 @@ export default function Checkout() {
                   <span>Rs. {total + deliveryFee}</span>
                 </div>
               </div>
-              <button className="w-full py-2 mt-5 rounded-3xl cursor-pointer font-semibold bg-btn-bg text-btn-text hover:scale-102 hover:bg-btn-bg/90 ease-in-out duration-200">
-                Place Order
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-2 mt-5 rounded-3xl cursor-pointer font-semibold bg-btn-bg text-btn-text hover:scale-102 hover:bg-btn-bg/90 ease-in-out duration-200 disabled:opacity-50"
+              >
+                {isSubmitting ? "Placing Order..." : "Place Order"}
               </button>
             </div>
           </div>
